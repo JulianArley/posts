@@ -9,19 +9,32 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\Category;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Controller for posts table
+ */
 class PostController extends Controller
 {
+    /**
+     * Initial view of data
+     */
     public function index(){
         $posts = Post::with('image')->get();
         return view('posts.index', compact('posts'));
     }
 
+    /**
+     * View for blade of adding a post
+     */
     public function add(){
         $categories = Category::all();
 
         return view('posts.add', compact('categories'));
     }
 
+    /**
+     * Creates a new post in db
+     * - $request: array of posted data
+     */
     public function save(Request $request){
 
         $validated = $request->validate([
@@ -40,6 +53,7 @@ class PostController extends Controller
 
         $post = Post::create($validated);
 
+        // Once is created the post, it creates the image in db with a polymorfic relationship
         $image = new Image([
             'url' => $request->input('imagen_url'),
             'description' => $post->name
@@ -50,12 +64,20 @@ class PostController extends Controller
         return redirect()->route('posts.index');
     }
 
+    /**
+     * View for detail of specific post
+     * - $id: parameter for getting the post
+     */
     public function view($id){
         $post = Post::findOrFail($id);
 
         return view('posts.view', compact('post'));
     }
 
+    /**
+     * Downloads the related file of a post
+     * - $id: id of the post for downloading file
+     */
     public function downloadFile($id){
         $post = Post::findOrFail($id);
 
@@ -63,6 +85,10 @@ class PostController extends Controller
         return Storage::disk('public')->download($filePath);
     }
 
+    /**
+     * Loads the view for editing a post
+     * - $id: Param for getting the specific post
+     */
     public function edit($id){
         $post = Post::findOrFail($id);
         $categories = Category::all();
@@ -70,6 +96,11 @@ class PostController extends Controller
         return view('posts.edit', compact('post', 'categories'));
     }
 
+    /**
+     * Override an existing post
+     * -$id: param of the specific post
+     * -$request: array of data passed by form
+     */
     public function update(Request $request, $id){
         $post = Post::findOrFail($id);
 
@@ -89,11 +120,16 @@ class PostController extends Controller
 
         $post->save();
 
+        //Override the image of the relationship
         $post->image->update(['url' => $validated['imagen_url']]);
         session()->flash('success', '¡Publicación actualizada exitosamente!');
         return redirect()->route('posts.view', ['id' => $id]);
     }
 
+    /**
+     * Deletes an existing post in db
+     * -$id: id param of the post to delete
+     */
     public function delete($id){
         $post = Post::find($id);
         $post->delete();
